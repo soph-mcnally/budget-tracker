@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ledger">
+<meta name="theme-color" content="#1c2420">
+<title>Paycheck Ledger</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1c2420;
+    --ink-soft:#4a5650;
+    --parchment:#efe9da;
+    --parchment-card:#f7f3e8;
+    --line:#c9c0a8;
+    --line-soft:#ddd6c2;
+    --moss:#3f5c3a;
+    --moss-soft:#dfe6d9;
+    --brick:#9c3b2e;
+    --brick-soft:#f1ddd8;
+    --mustard:#b8863b;
+    --mustard-soft:#f0e3cb;
+    --radius:14px;
+    --font-display:'Zilla Slab', Georgia, serif;
+    --font-body:'Inter', -apple-system, sans-serif;
+    --font-mono:'IBM Plex Mono', 'Courier New', monospace;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  body{
+    margin:0;
+    background:var(--ink);
+    font-family:var(--font-body);
+    color:var(--ink);
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+  }
+  #app{
+    width:100%;
+    max-width:480px;
+    background:var(--parchment);
+    min-height:100vh;
+    position:relative;
+    padding-bottom:40px;
+  }
+
+  /* ===== Header ===== */
+  header{
+    background:var(--ink);
+    color:var(--parchment);
+    padding:22px 20px 26px;
+    position:relative;
+  }
+  header .eyebrow{
+    font-family:var(--font-mono);
+    font-size:11px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:#9fada2;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+  }
+  header .eyebrow button{
+    background:none;
+    border:1px solid #46524a;
+    color:#c9d4c5;
+    font-family:var(--font-mono);
+    font-size:10px;
+    letter-spacing:0.08em;
+    padding:5px 9px;
+    border-radius:20px;
+    cursor:pointer;
+  }
+  header h1{
+    font-family:var(--font-display);
+    font-weight:600;
+    font-size:26px;
+    margin:10px 0 4px;
+  }
+  .balance-row{
+    display:flex;
+    gap:18px;
+    margin-top:16px;
+    font-family:var(--font-mono);
+  }
+  .balance-row .stat .num{
+    font-size:20px;
+    font-weight:600;
+  }
+  .balance-row .stat .lbl{
+    font-size:10px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:#9fada2;
+    margin-top:2px;
+  }
+  .balance-row .stat.left .num{ color:#c9e0c2; }
+  .balance-row .stat.spent .num{ color:#e0b7ac; }
+
+  /* torn edge */
+  .torn{
+    height:14px;
+    background:
+      linear-gradient(135deg, var(--ink) 50%, transparent 50%) 0 0/16px 14px repeat-x,
+      var(--parchment);
+  }
+
+  /* ===== Category ledger rows ===== */
+  #categories{ padding:16px 16px 4px; }
+  .cat-row{
+    background:var(--parchment-card);
+    border:1px solid var(--line-soft);
+    border-radius:var(--radius);
+    padding:14px 16px;
+    margin-bottom:10px;
+    cursor:pointer;
+    transition:transform .08s ease;
+  }
+  .cat-row:active{ transform:scale(0.985); }
+  .cat-top{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    gap:8px;
+  }
+  .cat-name{
+    font-family:var(--font-display);
+    font-weight:600;
+    font-size:16px;
+    color:var(--ink);
+  }
+  .cat-remaining{
+    font-family:var(--font-mono);
+    font-weight:600;
+    font-size:16px;
+    white-space:nowrap;
+  }
+  .cat-remaining.ok{ color:var(--moss); }
+  .cat-remaining.low{ color:var(--mustard); }
+  .cat-remaining.over{ color:var(--brick); }
+  .cat-sub{
+    font-family:var(--font-mono);
+    font-size:11px;
+    color:var(--ink-soft);
+    margin-top:2px;
+  }
+  .bar-track{
+    height:6px;
+    border-radius:4px;
+    background:var(--line-soft);
+    margin-top:9px;
+    overflow:hidden;
+  }
+  .bar-fill{
+    height:100%;
+    border-radius:4px;
+    background:var(--moss);
+    transition:width .25s ease, background .25s ease;
+  }
+  .bar-fill.low{ background:var(--mustard); }
+  .bar-fill.over{ background:var(--brick); }
+
+  /* ===== Section label ===== */
+  .section-label{
+    font-family:var(--font-mono);
+    font-size:11px;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    padding:18px 20px 6px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+  }
+  .section-label button{
+    background:none;
+    border:none;
+    font-family:var(--font-mono);
+    font-size:11px;
+    color:var(--ink-soft);
+    text-decoration:underline;
+    cursor:pointer;
+    padding:0;
+  }
+
+  /* ===== Transaction log ===== */
+  #log{ padding:0 16px; }
+  .tx-row{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:10px 4px;
+    border-bottom:1px dashed var(--line);
+    font-size:13px;
+  }
+  .tx-row:last-child{ border-bottom:none; }
+  .tx-main{ display:flex; flex-direction:column; }
+  .tx-cat{ font-weight:600; color:var(--ink); }
+  .tx-note{ color:var(--ink-soft); font-size:12px; }
+  .tx-amt{ font-family:var(--font-mono); font-weight:600; }
+  .tx-amt.expense{ color:var(--brick); }
+  .tx-amt.income{ color:var(--moss); }
+  .tx-del{
+    background:none; border:none; color:var(--ink-soft);
+    font-size:16px; cursor:pointer; padding:2px 6px;
+  }
+  .empty-note{
+    padding:20px 4px; text-align:center; color:var(--ink-soft); font-size:13px;
+  }
+
+  /* ===== Bottom actions ===== */
+  #actions{
+    display:flex; gap:10px; padding:20px 16px 6px;
+  }
+  #actions button{
+    flex:1;
+    font-family:var(--font-body);
+    font-weight:600;
+    font-size:14px;
+    padding:13px;
+    border-radius:24px;
+    border:1px solid var(--ink);
+    background:var(--ink);
+    color:var(--parchment);
+    cursor:pointer;
+  }
+  #actions button.secondary{
+    background:transparent;
+    color:var(--ink);
+  }
+
+  /* ===== Modal ===== */
+  .modal-backdrop{
+    position:fixed; inset:0; background:rgba(28,36,32,0.55);
+    display:none; align-items:flex-end; justify-content:center; z-index:50;
+  }
+  .modal-backdrop.show{ display:flex; }
+  .modal{
+    width:100%; max-width:480px;
+    background:var(--parchment-card);
+    border-radius:20px 20px 0 0;
+    padding:22px 20px 28px;
+    animation:slideup .18s ease-out;
+  }
+  @keyframes slideup{ from{transform:translateY(20px); opacity:0;} to{transform:translateY(0); opacity:1;} }
+  .modal h2{
+    font-family:var(--font-display);
+    font-size:20px; margin:0 0 4px;
+  }
+  .modal .sub{ font-size:12px; color:var(--ink-soft); margin-bottom:16px; font-family:var(--font-mono); }
+  .field{ margin-bottom:14px; }
+  .field label{
+    display:block; font-size:11px; letter-spacing:0.06em; text-transform:uppercase;
+    color:var(--ink-soft); margin-bottom:6px; font-family:var(--font-mono);
+  }
+  .field input, .field select{
+    width:100%; padding:12px 12px; border-radius:10px; border:1px solid var(--line);
+    font-family:var(--font-mono); font-size:16px; background:#fff; color:var(--ink);
+  }
+  .seg{ display:flex; border:1px solid var(--ink); border-radius:24px; overflow:hidden; margin-bottom:16px; }
+  .seg button{
+    flex:1; padding:10px; border:none; background:transparent; color:var(--ink);
+    font-family:var(--font-body); font-weight:600; font-size:13px; cursor:pointer;
+  }
+  .seg button.active{ background:var(--ink); color:var(--parchment); }
+  .modal-actions{ display:flex; gap:10px; margin-top:6px; }
+  .modal-actions button{
+    flex:1; padding:13px; border-radius:24px; font-weight:600; font-size:14px; cursor:pointer;
+    font-family:var(--font-body);
+  }
+  .btn-confirm{ background:var(--moss); color:#fff; border:1px solid var(--moss); }
+  .btn-cancel{ background:transparent; color:var(--ink-soft); border:1px solid var(--line); }
+
+  .pct-row{ display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+  .pct-row input[type=text]{ flex:1; }
+  .pct-row input[type=number]{ width:70px; text-align:right; }
+  .pct-total{ font-family:var(--font-mono); font-size:12px; margin-top:4px; color:var(--ink-soft); }
+  .pct-total.bad{ color:var(--brick); }
+  .rm-pct{ background:none; border:none; color:var(--brick); font-size:18px; cursor:pointer; }
+  .add-cat-btn{
+    background:none; border:1px dashed var(--line); color:var(--ink-soft);
+    width:100%; padding:9px; border-radius:10px; font-family:var(--font-mono); font-size:12px; cursor:pointer; margin-top:4px;
+  }
+  #toast{
+    position:fixed; bottom:24px; left:50%; transform:translateX(-50%);
+    background:var(--ink); color:var(--parchment); padding:10px 18px; border-radius:24px;
+    font-size:13px; font-family:var(--font-body); opacity:0; pointer-events:none; transition:opacity .25s;
+    z-index:80;
+  }
+  #toast.show{ opacity:1; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <header>
+    <div class="eyebrow">
+      <span id="period-label">PAY PERIOD</span>
+      <button id="settings-btn">Edit Budget</button>
+    </div>
+    <h1>Paycheck Ledger</h1>
+    <div class="balance-row">
+      <div class="stat">
+        <div class="num" id="stat-total">$0</div>
+        <div class="lbl">Paycheck</div>
+      </div>
+      <div class="stat left">
+        <div class="num" id="stat-left">$0</div>
+        <div class="lbl">Left total</div>
+      </div>
+      <div class="stat spent">
+        <div class="num" id="stat-spent">$0</div>
+        <div class="lbl">Spent</div>
+      </div>
+    </div>
+  </header>
+  <div class="torn"></div>
+
+  <div id="categories"></div>
+
+  <div class="section-label">
+    <span>Recent activity</span>
+    <button id="clear-log-btn">clear log</button>
+  </div>
+  <div id="log"></div>
+
+  <div id="actions">
+    <button class="secondary" id="new-period-btn">New Pay Period</button>
+    <button id="add-tx-btn">Log Purchase</button>
+  </div>
+</div>
+
+<!-- Transaction modal -->
+<div class="modal-backdrop" id="tx-modal">
+  <div class="modal">
+    <h2>Log a transaction</h2>
+    <div class="sub">Subtract a purchase or add money back to a category</div>
+    <div class="seg" id="tx-type-seg">
+      <button class="active" data-type="expense">Spent</button>
+      <button data-type="income">Add funds</button>
+    </div>
+    <div class="field">
+      <label>Category</label>
+      <select id="tx-category"></select>
+    </div>
+    <div class="field">
+      <label>Amount</label>
+      <input type="number" inputmode="decimal" id="tx-amount" placeholder="0.00" step="0.01" min="0">
+    </div>
+    <div class="field">
+      <label>Note (optional)</label>
+      <input type="text" id="tx-note" placeholder="e.g. desk lamp, gas fill-up">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" id="tx-cancel">Cancel</button>
+      <button class="btn-confirm" id="tx-confirm">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- New period modal -->
+<div class="modal-backdrop" id="period-modal">
+  <div class="modal">
+    <h2>Start a new pay period</h2>
+    <div class="sub">This resets every category balance using your saved percentages</div>
+    <div class="field">
+      <label>Paycheck amount</label>
+      <input type="number" inputmode="decimal" id="period-amount" placeholder="750.00" step="0.01" min="0">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" id="period-cancel">Cancel</button>
+      <button class="btn-confirm" id="period-confirm">Start period</button>
+    </div>
+  </div>
+</div>
+
+<!-- Settings / categories modal -->
+<div class="modal-backdrop" id="settings-modal">
+  <div class="modal" style="max-height:82vh; overflow-y:auto;">
+    <h2>Budget categories</h2>
+    <div class="sub">Percentages should add to 100%. Changes apply to the current period's budgeted amounts.</div>
+    <div id="pct-list"></div>
+    <button class="add-cat-btn" id="add-cat-btn">+ add category</button>
+    <div class="pct-total" id="pct-total">Total: 100%</div>
+    <div class="modal-actions" style="margin-top:16px;">
+      <button class="btn-cancel" id="settings-cancel">Cancel</button>
+      <button class="btn-confirm" id="settings-confirm">Save</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const DEFAULT_CATEGORIES = [
+  {id:'savings', name:'Savings', pct:0.30},
+  {id:'furniture', name:'Furniture & Apartment Setup', pct:0.25},
+  {id:'groceries', name:'Groceries', pct:0.15},
+  {id:'transport', name:'Transportation / Gas', pct:0.08},
+  {id:'subs', name:'Phone / Subscriptions', pct:0.05},
+  {id:'personal', name:'Personal / Fun', pct:0.10},
+  {id:'buffer', name:'Buffer / Misc', pct:0.07},
+];
+
+let state = null;
+const STORAGE_KEY = 'ledger-state';
+
+function fmt(n){
+  const sign = n < 0 ? '-' : '';
+  return sign + '$' + Math.abs(n).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+function uid(){ return Math.random().toString(36).slice(2,9); }
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(showToast._h);
+  showToast._h = setTimeout(()=>t.classList.remove('show'), 1600);
+}
+
+async function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw){
+      state = JSON.parse(raw);
+      return;
+    }
+  }catch(e){ /* no existing key, or storage unavailable (e.g. private browsing) */ }
+  state = {
+    paycheckAmount: 750,
+    startDate: new Date().toISOString(),
+    categories: DEFAULT_CATEGORIES.map(c=>({...c, spent:0})),
+    log: []
+  };
+  await saveState();
+}
+
+async function saveState(){
+  try{
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }catch(e){
+    console.error('save failed', e);
+    showToast('Could not save — your browser may be blocking storage');
+  }
+}
+
+function budgetedFor(cat){ return state.paycheckAmount * cat.pct; }
+function remainingFor(cat){ return budgetedFor(cat) - cat.spent; }
+
+function render(){
+  document.getElementById('period-label').textContent =
+    'PERIOD STARTED ' + new Date(state.startDate).toLocaleDateString(undefined,{month:'short',day:'numeric'}).toUpperCase();
+  document.getElementById('stat-total').textContent = fmt(state.paycheckAmount);
+
+  let totalSpent = 0, totalBudgeted = 0;
+  state.categories.forEach(c=>{ totalSpent += c.spent; totalBudgeted += budgetedFor(c); });
+  document.getElementById('stat-spent').textContent = fmt(totalSpent);
+  document.getElementById('stat-left').textContent = fmt(totalBudgeted - totalSpent);
+
+  const catWrap = document.getElementById('categories');
+  catWrap.innerHTML = '';
+  state.categories.forEach(cat=>{
+    const budgeted = budgetedFor(cat);
+    const remaining = remainingFor(cat);
+    const pctUsed = budgeted > 0 ? Math.min(100, Math.max(0,(cat.spent/budgeted)*100)) : 0;
+    let cls = 'ok';
+    if(remaining < 0) cls = 'over';
+    else if(budgeted > 0 && cat.spent/budgeted >= 0.85) cls = 'low';
+
+    const row = document.createElement('div');
+    row.className = 'cat-row';
+    row.innerHTML = `
+      <div class="cat-top">
+        <div class="cat-name">${cat.name}</div>
+        <div class="cat-remaining ${cls}">${fmt(remaining)}</div>
+      </div>
+      <div class="cat-sub">${fmt(cat.spent)} spent of ${fmt(budgeted)} · ${(cat.pct*100).toFixed(0)}%</div>
+      <div class="bar-track"><div class="bar-fill ${cls}" style="width:${pctUsed}%"></div></div>
+    `;
+    row.addEventListener('click', ()=> openTxModal(cat.id));
+    catWrap.appendChild(row);
+  });
+
+  const log = document.getElementById('log');
+  log.innerHTML = '';
+  if(state.log.length === 0){
+    log.innerHTML = '<div class="empty-note">No transactions logged yet this period.</div>';
+  }else{
+    [...state.log].slice().reverse().forEach(tx=>{
+      const cat = state.categories.find(c=>c.id===tx.catId);
+      const row = document.createElement('div');
+      row.className = 'tx-row';
+      const sign = tx.type === 'expense' ? '-' : '+';
+      row.innerHTML = `
+        <div class="tx-main">
+          <span class="tx-cat">${cat ? cat.name : 'Unknown'}</span>
+          <span class="tx-note">${tx.note ? tx.note : (tx.type==='expense'?'purchase':'added funds')} · ${new Date(tx.date).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <span class="tx-amt ${tx.type}">${sign}${fmt(tx.amount).replace('-','').replace('$','$')}</span>
+          <button class="tx-del" data-id="${tx.id}" title="undo">✕</button>
+        </div>
+      `;
+      row.querySelector('.tx-del').addEventListener('click', (e)=>{
+        e.stopPropagation();
+        undoTx(tx.id);
+      });
+      log.appendChild(row);
+    });
+  }
+}
+
+async function undoTx(id){
+  const idx = state.log.findIndex(t=>t.id===id);
+  if(idx === -1) return;
+  const tx = state.log[idx];
+  const cat = state.categories.find(c=>c.id===tx.catId);
+  if(cat){
+    cat.spent += tx.type === 'expense' ? -tx.amount : tx.amount;
+  }
+  state.log.splice(idx,1);
+  await saveState();
+  render();
+  showToast('Removed');
+}
+
+/* ===== Transaction modal ===== */
+const txModal = document.getElementById('tx-modal');
+let txType = 'expense';
+
+function openTxModal(preselectCatId){
+  const sel = document.getElementById('tx-category');
+  sel.innerHTML = state.categories.map(c=>`<option value="${c.id}">${c.name}</option>`).join('');
+  if(preselectCatId) sel.value = preselectCatId;
+  document.getElementById('tx-amount').value = '';
+  document.getElementById('tx-note').value = '';
+  txType = 'expense';
+  document.querySelectorAll('#tx-type-seg button').forEach(b=>b.classList.toggle('active', b.dataset.type==='expense'));
+  txModal.classList.add('show');
+  setTimeout(()=>document.getElementById('tx-amount').focus(), 50);
+}
+document.getElementById('add-tx-btn').addEventListener('click', ()=>openTxModal());
+document.getElementById('tx-cancel').addEventListener('click', ()=>txModal.classList.remove('show'));
+document.querySelectorAll('#tx-type-seg button').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    txType = b.dataset.type;
+    document.querySelectorAll('#tx-type-seg button').forEach(x=>x.classList.toggle('active', x===b));
+  });
+});
+document.getElementById('tx-confirm').addEventListener('click', async ()=>{
+  const catId = document.getElementById('tx-category').value;
+  const amount = parseFloat(document.getElementById('tx-amount').value);
+  const note = document.getElementById('tx-note').value.trim();
+  if(!amount || amount <= 0){ showToast('Enter an amount'); return; }
+  const cat = state.categories.find(c=>c.id===catId);
+  cat.spent += txType === 'expense' ? amount : -amount;
+  state.log.push({id:uid(), catId, amount, note, type:txType, date:new Date().toISOString()});
+  await saveState();
+  render();
+  txModal.classList.remove('show');
+  showToast(txType==='expense' ? 'Logged purchase' : 'Added funds');
+});
+
+/* ===== New period modal ===== */
+const periodModal = document.getElementById('period-modal');
+document.getElementById('new-period-btn').addEventListener('click', ()=>{
+  document.getElementById('period-amount').value = state.paycheckAmount;
+  periodModal.classList.add('show');
+});
+document.getElementById('period-cancel').addEventListener('click', ()=>periodModal.classList.remove('show'));
+document.getElementById('period-confirm').addEventListener('click', async ()=>{
+  const amt = parseFloat(document.getElementById('period-amount').value);
+  if(!amt || amt <= 0){ showToast('Enter a paycheck amount'); return; }
+  state.paycheckAmount = amt;
+  state.startDate = new Date().toISOString();
+  state.categories.forEach(c=> c.spent = 0);
+  state.log = [];
+  await saveState();
+  render();
+  periodModal.classList.remove('show');
+  showToast('New pay period started');
+});
+
+/* ===== Settings modal ===== */
+const settingsModal = document.getElementById('settings-modal');
+let draftCategories = [];
+
+function renderPctList(){
+  const wrap = document.getElementById('pct-list');
+  wrap.innerHTML = '';
+  draftCategories.forEach((c, i)=>{
+    const row = document.createElement('div');
+    row.className = 'pct-row';
+    row.innerHTML = `
+      <input type="text" value="${c.name}" data-i="${i}" data-field="name">
+      <input type="number" value="${Math.round(c.pct*1000)/10}" step="1" min="0" max="100" data-i="${i}" data-field="pct">
+      <button class="rm-pct" data-i="${i}">✕</button>
+    `;
+    wrap.appendChild(row);
+  });
+  wrap.querySelectorAll('input').forEach(inp=>{
+    inp.addEventListener('input', ()=>{
+      const i = parseInt(inp.dataset.i);
+      if(inp.dataset.field === 'name') draftCategories[i].name = inp.value;
+      else draftCategories[i].pct = (parseFloat(inp.value)||0)/100;
+      updatePctTotal();
+    });
+  });
+  wrap.querySelectorAll('.rm-pct').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      draftCategories.splice(parseInt(btn.dataset.i),1);
+      renderPctList();
+      updatePctTotal();
+    });
+  });
+}
+function updatePctTotal(){
+  const total = draftCategories.reduce((s,c)=>s+c.pct,0);
+  const el = document.getElementById('pct-total');
+  el.textContent = 'Total: ' + Math.round(total*1000)/10 + '%';
+  el.classList.toggle('bad', Math.abs(total-1) > 0.005);
+}
+document.getElementById('settings-btn').addEventListener('click', ()=>{
+  draftCategories = state.categories.map(c=>({...c}));
+  renderPctList();
+  updatePctTotal();
+  settingsModal.classList.add('show');
+});
+document.getElementById('add-cat-btn').addEventListener('click', ()=>{
+  draftCategories.push({id:uid(), name:'New category', pct:0, spent:0});
+  renderPctList();
+  updatePctTotal();
+});
+document.getElementById('settings-cancel').addEventListener('click', ()=>settingsModal.classList.remove('show'));
+document.getElementById('settings-confirm').addEventListener('click', async ()=>{
+  // preserve spent amounts for categories that still exist
+  draftCategories.forEach(dc=>{
+    const existing = state.categories.find(c=>c.id===dc.id);
+    dc.spent = existing ? existing.spent : 0;
+  });
+  state.categories = draftCategories;
+  await saveState();
+  render();
+  settingsModal.classList.remove('show');
+  showToast('Budget updated');
+});
+
+document.getElementById('clear-log-btn').addEventListener('click', async ()=>{
+  if(state.log.length === 0) return;
+  state.log = [];
+  await saveState();
+  render();
+  showToast('Log cleared');
+});
+
+(async function init(){
+  await loadState();
+  render();
+})();
+</script>
+</body>
+</html>
